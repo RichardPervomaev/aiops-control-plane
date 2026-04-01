@@ -1,0 +1,199 @@
+{
+  "results": [
+    {
+      "scenario": "jvm_heap_spike",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"jvm_heap_spike\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":98.0,\"latency_p95_ms\":180.0,\"error_rate_percent\":8.0,\"restart_count\":1,\"cpu_usage_percent\":60.0,\"memory_usage_percent\":91.0,\"affected_services_count\":2,\"alert_count\":3,\"log_anomaly_score\":0.72,\"k8s_event_count\":2,\"critical_service_flag\":1,\"fault_type\":\"memory_pressure\",\"updated_at\":\"2026-03-30T02:51:44.292167+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:51:47.915592+00:00",
+        "fault_type": "memory_pressure",
+        "target_service": "checkout",
+        "severity_label": "high",
+        "confidence": 0.7055577635765076,
+        "page_oncall": true,
+        "recommended_action": "Проверить memory limits, heap usage и динамику роста потребления памяти.",
+        "root_cause_hint": "Вероятная причина: утечка памяти, oversized workload или нехватка memory limits.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.10835898667573929,
+          "high": 0.7055577635765076,
+          "low": 0.0,
+          "medium": 0.1860833466053009
+        }
+      }
+    },
+    {
+      "scenario": "dependency_timeout",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"dependency_timeout\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":65.0,\"latency_p95_ms\":220.0,\"error_rate_percent\":48.0,\"restart_count\":2,\"cpu_usage_percent\":30.0,\"memory_usage_percent\":15.0,\"affected_services_count\":3,\"alert_count\":4,\"log_anomaly_score\":0.82,\"k8s_event_count\":6,\"critical_service_flag\":1,\"fault_type\":\"dependency_timeout\",\"updated_at\":\"2026-03-30T02:51:55.178475+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:51:57.939855+00:00",
+        "fault_type": "dependency_timeout",
+        "target_service": "checkout",
+        "severity_label": "critical",
+        "confidence": 0.8095622062683105,
+        "page_oncall": true,
+        "recommended_action": "Срочно проверить зависимый сервис, включить degraded mode / fallback, ограничить ретраи и уведомить on-call.",
+        "root_cause_hint": "Вероятная причина: деградация или таймаут зависимого сервиса / внешнего API.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.8095622062683105,
+          "high": 0.18595139682292938,
+          "low": 0.0,
+          "medium": 0.00448651984333992
+        }
+      }
+    },
+    {
+      "scenario": "packet_loss",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"packet_loss\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":55.0,\"latency_p95_ms\":260.0,\"error_rate_percent\":28.0,\"restart_count\":1,\"cpu_usage_percent\":35.0,\"memory_usage_percent\":37.0,\"affected_services_count\":3,\"alert_count\":5,\"log_anomaly_score\":0.77,\"k8s_event_count\":5,\"critical_service_flag\":1,\"fault_type\":\"packet_loss\",\"updated_at\":\"2026-03-30T02:52:06.058468+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:52:07.963347+00:00",
+        "fault_type": "packet_loss",
+        "target_service": "checkout",
+        "severity_label": "high",
+        "confidence": 0.4958733916282654,
+        "page_oncall": true,
+        "recommended_action": "Проверить сеть, packet loss, retries и устойчивость коммуникации между сервисами.",
+        "root_cause_hint": "Вероятная причина: потеря пакетов, нестабильная сеть или проблемы node/network layer.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.4656207263469696,
+          "high": 0.4958733916282654,
+          "low": 0.0,
+          "medium": 0.038505956530570984
+        }
+      }
+    },
+    {
+      "scenario": "restart_loop",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"restart_loop\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":70.0,\"latency_p95_ms\":140.0,\"error_rate_percent\":18.0,\"restart_count\":6,\"cpu_usage_percent\":72.0,\"memory_usage_percent\":68.0,\"affected_services_count\":2,\"alert_count\":5,\"log_anomaly_score\":0.86,\"k8s_event_count\":8,\"critical_service_flag\":1,\"fault_type\":\"restart_loop\",\"updated_at\":\"2026-03-30T02:52:16.950837+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:52:17.984108+00:00",
+        "fault_type": "restart_loop",
+        "target_service": "checkout",
+        "severity_label": "critical",
+        "confidence": 0.7238712906837463,
+        "page_oncall": true,
+        "recommended_action": "Срочно проверить последние deployment changes, pod events, env/config, логи контейнера и откатить релиз при необходимости.",
+        "root_cause_hint": "Вероятная причина: crash loop, ошибка запуска, плохой config/env или failed dependency.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.7238712906837463,
+          "high": 0.25441843271255493,
+          "low": 0.0,
+          "medium": 0.021710431203246117
+        }
+      }
+    },
+    {
+      "scenario": "cpu_spike",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"cpu_spike\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":58.0,\"latency_p95_ms\":75.0,\"error_rate_percent\":2.0,\"restart_count\":0,\"cpu_usage_percent\":96.0,\"memory_usage_percent\":55.0,\"affected_services_count\":1,\"alert_count\":1,\"log_anomaly_score\":0.3,\"k8s_event_count\":0,\"critical_service_flag\":1,\"fault_type\":\"cpu_spike\",\"updated_at\":\"2026-03-30T02:52:27.811733+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:52:28.007993+00:00",
+        "fault_type": "cpu_spike",
+        "target_service": "checkout",
+        "severity_label": "medium",
+        "confidence": 0.8110809326171875,
+        "page_oncall": false,
+        "recommended_action": "Пока достаточно наблюдения, оптимизации нагрузки и проверки autoscaling.",
+        "root_cause_hint": "Вероятная причина: всплеск CPU, неэффективный код, перегрузка воркеров или резкий рост нагрузки.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.012000000104308128,
+          "high": 0.16091904044151306,
+          "low": 0.01600000075995922,
+          "medium": 0.8110809326171875
+        }
+      }
+    },
+    {
+      "scenario": "network_latency",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"network_latency\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":50.0,\"latency_p95_ms\":240.0,\"error_rate_percent\":12.0,\"restart_count\":0,\"cpu_usage_percent\":40.0,\"memory_usage_percent\":42.0,\"affected_services_count\":2,\"alert_count\":3,\"log_anomaly_score\":0.61,\"k8s_event_count\":2,\"critical_service_flag\":1,\"fault_type\":\"network_latency\",\"updated_at\":\"2026-03-30T02:52:38.710645+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:52:43.035915+00:00",
+        "fault_type": "network_latency",
+        "target_service": "checkout",
+        "severity_label": "high",
+        "confidence": 0.7628831267356873,
+        "page_oncall": true,
+        "recommended_action": "Проверить latency degradation и зависимые сервисы.",
+        "root_cause_hint": "Вероятная причина: сетевые задержки между сервисами или деградация сети/ingress.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.10506302863359451,
+          "high": 0.7628831267356873,
+          "low": 0.0,
+          "medium": 0.1320539116859436
+        }
+      }
+    },
+    {
+      "scenario": "traffic_surge",
+      "chaos_response": "{\"status\":\"ok\",\"scenario\":\"traffic_surge\",\"state\":{\"service_name\":\"checkout\",\"jvm_heap_usage_percent\":66.0,\"latency_p95_ms\":210.0,\"error_rate_percent\":10.0,\"restart_count\":0,\"cpu_usage_percent\":85.0,\"memory_usage_percent\":70.0,\"affected_services_count\":2,\"alert_count\":4,\"log_anomaly_score\":0.68,\"k8s_event_count\":1,\"critical_service_flag\":1,\"fault_type\":\"traffic_surge\",\"updated_at\":\"2026-03-30T02:52:49.590422+00:00\"}}",
+      "event": {
+        "timestamp": "2026-03-30T02:52:53.059641+00:00",
+        "fault_type": "network_latency",
+        "target_service": "checkout",
+        "severity_label": "high",
+        "confidence": 0.6641413569450378,
+        "page_oncall": true,
+        "recommended_action": "Проверить latency degradation и зависимые сервисы.",
+        "root_cause_hint": "Вероятная причина: сетевые задержки между сервисами или деградация сети/ingress.",
+        "feature_vector_size": 26,
+        "probabilities": {
+          "critical": 0.1902557611465454,
+          "high": 0.6641413569450378,
+          "low": 0.0,
+          "medium": 0.1456029713153839
+        }
+      }
+    }
+  ],
+  "prometheus_up": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "up",
+            "instance": "ml-triton:8002",
+            "job": "ml-triton"
+          },
+          "value": [
+            1774839178.14,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "up",
+            "instance": "pseudo-prod-service:8010",
+            "job": "pseudo-prod-service"
+          },
+          "value": [
+            1774839178.14,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "up",
+            "instance": "localhost:9090",
+            "job": "prometheus"
+          },
+          "value": [
+            1774839178.14,
+            "1"
+          ]
+        }
+      ]
+    }
+  },
+  "prometheus_alerts": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": []
+    }
+  }
+}

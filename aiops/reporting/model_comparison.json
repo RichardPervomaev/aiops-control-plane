@@ -1,0 +1,115 @@
+{
+  "generated_at": "2026-03-31T02:21:37.650426+00:00",
+  "baseline": {
+    "tag": "incident_severity_baseline",
+    "metrics": {
+      "accuracy": 0.858,
+      "macro_f1": 0.82,
+      "weighted_f1": 0.8573,
+      "recall_low": 0.59,
+      "f1_low": 0.69,
+      "recall_critical": 0.84,
+      "recall_high": 0.88,
+      "recall_medium": 0.87,
+      "per_class": {
+        "critical": {
+          "precision": 0.89,
+          "recall": 0.84,
+          "f1_score": 0.87,
+          "support": 221
+        },
+        "high": {
+          "precision": 0.85,
+          "recall": 0.88,
+          "f1_score": 0.86,
+          "support": 463
+        },
+        "low": {
+          "precision": 0.85,
+          "recall": 0.59,
+          "f1_score": 0.69,
+          "support": 29
+        },
+        "medium": {
+          "precision": 0.84,
+          "recall": 0.87,
+          "f1_score": 0.85,
+          "support": 287
+        }
+      }
+    },
+    "artifacts": {
+      "joblib_path": "/home/mluser/ml-platform/aiops/training/incident_severity_model.joblib",
+      "onnx_path": "/home/mluser/ml-platform/aiops/training/incident_severity_model.onnx",
+      "joblib_sha256": "86f7ca459426ff98394aed4ed6a53e6a6468857e74e15e0d4524f3b27c6303e4",
+      "onnx_sha256": "afbdb2288e53f95136e458ff9e52abd8b4c3a2f9b46366d6fa11a188cf292611"
+    }
+  },
+  "candidate": {
+    "tag": "incident_severity_retrained_candidate",
+    "metrics": {
+      "accuracy": 0.8051948051948052,
+      "macro_f1": 0.7015,
+      "weighted_f1": 0.7990781666069963,
+      "recall_low": 0.2414,
+      "f1_low": 0.3889,
+      "recall_critical": 0.7072,
+      "recall_high": 0.9093,
+      "recall_medium": 0.77,
+      "per_class": {
+        "critical": {
+          "precision": 0.887,
+          "recall": 0.7072,
+          "f1_score": 0.787,
+          "support": 222
+        },
+        "high": {
+          "precision": 0.7627,
+          "recall": 0.9093,
+          "f1_score": 0.8296,
+          "support": 463
+        },
+        "low": {
+          "precision": 1.0,
+          "recall": 0.2414,
+          "f1_score": 0.3889,
+          "support": 29
+        },
+        "medium": {
+          "precision": 0.834,
+          "recall": 0.77,
+          "f1_score": 0.8007,
+          "support": 287
+        }
+      }
+    },
+    "artifacts": {
+      "joblib_path": "/home/mluser/ml-platform/aiops/training/retrained/incident_severity_model.joblib",
+      "onnx_path": "/home/mluser/ml-platform/aiops/training/retrained/incident_severity_model.onnx",
+      "joblib_sha256": "9e4467a2d3266dcf33ec4b2268aa439e9982b2693314edb60792ba2081f31548",
+      "onnx_sha256": "c0953c2ffce60fd5b33346b933be9b137163e725841c4c1fbc77bad5739dbbd1"
+    }
+  },
+  "delta": {
+    "accuracy": -0.052805,
+    "macro_f1": -0.1185,
+    "weighted_f1": -0.058222,
+    "recall_low": -0.3486,
+    "f1_low": -0.3011
+  },
+  "promotion_decision": {
+    "decision": "REJECT",
+    "reasons": [
+      "macro_f1 ухудшился: 0.7015 < 0.8200",
+      "weighted_f1 ухудшился: 0.7991 < 0.8573",
+      "accuracy упал сильнее допустимого порога: 0.8052 < 0.8580 - 0.005",
+      "recall по классу 'low' ухудшился: 0.2414 < 0.5900"
+    ],
+    "gates": {
+      "macro_f1_must_not_decrease": true,
+      "weighted_f1_must_not_decrease": true,
+      "accuracy_drop_tolerance": 0.005,
+      "low_recall_must_not_decrease": true
+    }
+  }
+}

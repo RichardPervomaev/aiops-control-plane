@@ -1,0 +1,977 @@
+---
+# Source: aiops-platform/templates/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ml-platform
+---
+# Source: aiops-platform/templates/aiops-api-serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aiops-api
+  namespace: ml-platform
+---
+# Source: aiops-platform/templates/grafana-dashboard-provider-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: ml-platform
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: aiops-dashboards
+        orgId: 1
+        folder: AIOps
+        type: file
+        disableDeletion: false
+        allowUiUpdates: true
+        updateIntervalSeconds: 10
+        options:
+          path: /var/lib/grafana/dashboards
+---
+# Source: aiops-platform/templates/grafana-dashboards-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: ml-platform
+data:
+  aiops-overview.json: |
+    {
+      "id": null,
+      "uid": "aiops-overview",
+      "title": "AIOps Pseudo-Prod Overview",
+      "tags": ["aiops", "pseudo-prod", "prometheus"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "5s",
+      "time": {
+        "from": "now-30m",
+        "to": "now"
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "service",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "definition": "label_values(aiops_service_info, service)",
+            "query": {
+              "query": "label_values(aiops_service_info, service)",
+              "refId": "ServiceVar"
+            },
+            "refresh": 1,
+            "includeAll": false,
+            "multi": false,
+            "current": {
+              "selected": false,
+              "text": "checkout",
+              "value": "checkout"
+            }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "type": "stat",
+          "title": "Pseudo-Prod Target Up",
+          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "up{job=\"pseudo-prod-service\"}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "orientation": "auto",
+            "textMode": "value"
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Triton Target Up",
+          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "up{job=\"ml-triton\"}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "orientation": "auto",
+            "textMode": "value"
+          }
+        },
+        {
+          "type": "stat",
+          "title": "CPU %",
+          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_cpu_usage_percent{service=\"$service\"}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "orientation": "auto",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 70 },
+                  { "color": "red", "value": 90 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Memory %",
+          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_memory_usage_percent{service=\"$service\"}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "orientation": "auto",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 75 },
+                  { "color": "red", "value": 90 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "title": "JVM Heap %",
+          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_jvm_heap_usage_percent{service=\"$service\"}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "orientation": "auto",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 80 },
+                  { "color": "red", "value": 95 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Error Rate %",
+          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 0 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_error_rate_percent{service=\"$service\"}",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "orientation": "auto",
+            "textMode": "value"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 5 },
+                  { "color": "red", "value": 15 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Latency p95 (ms)",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_latency_p95_ms{service=\"$service\"}",
+              "refId": "A",
+              "legendFormat": "latency_p95_ms"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "ms" },
+            "overrides": []
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Error Rate (%)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_error_rate_percent{service=\"$service\"}",
+              "refId": "A",
+              "legendFormat": "error_rate_percent"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "percent" },
+            "overrides": []
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "CPU / Memory / Heap",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_cpu_usage_percent{service=\"$service\"}",
+              "refId": "A",
+              "legendFormat": "cpu"
+            },
+            {
+              "expr": "aiops_memory_usage_percent{service=\"$service\"}",
+              "refId": "B",
+              "legendFormat": "memory"
+            },
+            {
+              "expr": "aiops_jvm_heap_usage_percent{service=\"$service\"}",
+              "refId": "C",
+              "legendFormat": "jvm_heap"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "percent" },
+            "overrides": []
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Restart / Alerts / K8s Events",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_restart_count{service=\"$service\"}",
+              "refId": "A",
+              "legendFormat": "restart_count"
+            },
+            {
+              "expr": "aiops_alert_count{service=\"$service\"}",
+              "refId": "B",
+              "legendFormat": "alert_count"
+            },
+            {
+              "expr": "aiops_k8s_event_count{service=\"$service\"}",
+              "refId": "C",
+              "legendFormat": "k8s_event_count"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Blast Radius / Anomaly / Critical Flag",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "aiops_affected_services_count{service=\"$service\"}",
+              "refId": "A",
+              "legendFormat": "affected_services_count"
+            },
+            {
+              "expr": "aiops_log_anomaly_score{service=\"$service\"}",
+              "refId": "B",
+              "legendFormat": "log_anomaly_score"
+            },
+            {
+              "expr": "aiops_critical_service_flag{service=\"$service\"}",
+              "refId": "C",
+              "legendFormat": "critical_service_flag"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Target Availability",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "up{job=\"pseudo-prod-service\"}",
+              "refId": "A",
+              "legendFormat": "pseudo-prod-service"
+            },
+            {
+              "expr": "up{job=\"ml-triton\"}",
+              "refId": "B",
+              "legendFormat": "ml-triton"
+            },
+            {
+              "expr": "up{job=\"prometheus\"}",
+              "refId": "C",
+              "legendFormat": "prometheus"
+            }
+          ]
+        }
+      ]
+    }
+---
+# Source: aiops-platform/templates/grafana-datasources-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  namespace: ml-platform
+data:
+  prometheus-datasource.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: true
+---
+# Source: aiops-platform/templates/prometheus-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: ml-platform
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+
+    rule_files:
+      - /etc/prometheus/rules/alerts.yml
+
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets:
+              - localhost:9090
+
+      - job_name: pseudo-prod-service
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - pseudo-prod-service:8010
+
+      - job_name: ml-triton
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - ml-triton:8002
+
+  alerts.yml: |
+    groups:
+      - name: aiops-pseudo-prod
+        rules:
+          - alert: PseudoProdServiceDown
+            expr: up{job="pseudo-prod-service"} == 0
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: "pseudo-prod-service is down"
+              description: "Prometheus cannot scrape pseudo-prod-service"
+
+          - alert: TritonDown
+            expr: up{job="ml-triton"} == 0
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: "ml-triton is down"
+              description: "Prometheus cannot scrape Triton metrics endpoint"
+
+          - alert: HighLatencyP95
+            expr: aiops_latency_p95_ms > 180
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High latency p95 detected"
+              description: "Latency p95 is above 180ms"
+
+          - alert: CriticalLatencyP95
+            expr: aiops_latency_p95_ms > 250
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Critical latency p95 detected"
+              description: "Latency p95 is above 250ms"
+
+          - alert: HighErrorRate
+            expr: aiops_error_rate_percent > 10
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High error rate detected"
+              description: "Error rate is above 10%"
+
+          - alert: CriticalErrorRate
+            expr: aiops_error_rate_percent > 25
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Critical error rate detected"
+              description: "Error rate is above 25%"
+
+          - alert: HighCPUUsage
+            expr: aiops_cpu_usage_percent > 90
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High CPU usage detected"
+              description: "CPU usage is above 90%"
+
+          - alert: HighMemoryUsage
+            expr: aiops_memory_usage_percent > 85
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High memory usage detected"
+              description: "Memory usage is above 85%"
+
+          - alert: CriticalJVMHeap
+            expr: aiops_jvm_heap_usage_percent > 95
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Critical JVM heap usage detected"
+              description: "JVM heap usage is above 95%"
+
+          - alert: RestartLoopRisk
+            expr: aiops_restart_count >= 3
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Restart loop risk detected"
+              description: "Restart count is 3 or more"
+
+          - alert: HighAnomalyScore
+            expr: aiops_log_anomaly_score > 0.7
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High anomaly score detected"
+              description: "Log anomaly score is above 0.7"
+---
+# Source: aiops-platform/templates/aiops-api-pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: aiops-api-storage
+  namespace: ml-platform
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Source: aiops-platform/templates/grafana-pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-storage
+  namespace: ml-platform
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Source: aiops-platform/templates/triton-deployment.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: triton-models-pvc
+  namespace: ml-platform
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Source: aiops-platform/templates/aiops-api-role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: aiops-api
+  namespace: ml-platform
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "secrets", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+---
+# Source: aiops-platform/templates/aiops-api-rolebinding.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: aiops-api
+  namespace: ml-platform
+subjects:
+  - kind: ServiceAccount
+    name: aiops-api
+    namespace: ml-platform
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: aiops-api
+---
+# Source: aiops-platform/templates/aiops-api-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: aiops-api
+  namespace: ml-platform
+spec:
+  selector:
+    app: aiops-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+# Source: aiops-platform/templates/aiops-ui-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: aiops-ui
+  namespace: ml-platform
+spec:
+  selector:
+    app: aiops-ui
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 32010
+  type: NodePort
+---
+# Source: aiops-platform/templates/grafana-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: ml-platform
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  ports:
+    - port: 3000
+      targetPort: 3000
+      nodePort: 32000
+---
+# Source: aiops-platform/templates/prometheus-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: ml-platform
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+---
+# Source: aiops-platform/templates/pseudo-prod-service-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: pseudo-prod-service
+  namespace: ml-platform
+spec:
+  selector:
+    app: pseudo-prod-service
+  ports:
+    - name: http
+      port: 8010
+      targetPort: 8010
+  type: ClusterIP
+---
+# Source: aiops-platform/templates/triton-deployment.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ml-triton
+  namespace: ml-platform
+spec:
+  selector:
+    app: ml-triton
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+    - name: grpc
+      port: 8001
+      targetPort: 8001
+    - name: metrics
+      port: 8002
+      targetPort: 8002
+---
+# Source: aiops-platform/templates/aiops-api-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-api
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aiops-api
+  template:
+    metadata:
+      labels:
+        app: aiops-api
+    spec:
+      serviceAccountName: aiops-api
+      containers:
+        - name: aiops-api
+          image: aiops-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: TRITON_URL
+              value: http://ml-triton:8000
+            - name: TRITON_MODEL_NAME
+              value: incident_severity_onnx
+            - name: PSEUDO_PROD_URL
+              value: http://pseudo-prod-service:8010
+            - name: PROMETHEUS_URL
+              value: http://prometheus:9090
+            - name: GRAFANA_URL
+              value: http://grafana:3000
+            - name: AIOPS_STATE_BACKEND
+              value: file
+            - name: AIOPS_STATE_DIR
+              value: /var/lib/aiops
+            - name: REDIS_URL
+              value: redis://ml-redis:6379/0
+          envFrom:
+            - secretRef:
+                name: aiops-slack-webhook
+          volumeMounts:
+            - name: aiops-state
+              mountPath: /var/lib/aiops
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+      volumes:
+        - name: aiops-state
+          persistentVolumeClaim:
+            claimName: aiops-api-storage
+---
+# Source: aiops-platform/templates/aiops-ui-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-ui
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aiops-ui
+  template:
+    metadata:
+      labels:
+        app: aiops-ui
+    spec:
+      containers:
+        - name: aiops-ui
+          image: aiops-ui:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+# Source: aiops-platform/templates/grafana-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - secretRef:
+                name: grafana-admin-secret
+          env:
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+            - name: GF_SECURITY_DISABLE_GRAVATAR
+              value: "true"
+          volumeMounts:
+            - name: grafana-storage
+              mountPath: /var/lib/grafana
+            - name: grafana-datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: grafana-dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: grafana-dashboards
+              mountPath: /var/lib/grafana/dashboards
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+      volumes:
+        - name: grafana-storage
+          persistentVolumeClaim:
+            claimName: grafana-storage
+        - name: grafana-datasources
+          configMap:
+            name: grafana-datasources
+        - name: grafana-dashboard-provider
+          configMap:
+            name: grafana-dashboard-provider
+        - name: grafana-dashboards
+          configMap:
+            name: grafana-dashboards
+---
+# Source: aiops-platform/templates/prometheus-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.52.0
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --web.enable-lifecycle
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus/prometheus.yml
+              subPath: prometheus.yml
+            - name: prometheus-rules
+              mountPath: /etc/prometheus/rules/alerts.yml
+              subPath: alerts.yml
+            - name: prometheus-data
+              mountPath: /prometheus
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 9090
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: 9090
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: prometheus-config
+          configMap:
+            name: prometheus-config
+            items:
+              - key: prometheus.yml
+                path: prometheus.yml
+        - name: prometheus-rules
+          configMap:
+            name: prometheus-config
+            items:
+              - key: alerts.yml
+                path: alerts.yml
+        - name: prometheus-data
+          emptyDir: {}
+---
+# Source: aiops-platform/templates/pseudo-prod-collector-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pseudo-prod-collector
+  namespace: ml-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pseudo-prod-collector
+  template:
+    metadata:
+      labels:
+        app: pseudo-prod-collector
+    spec:
+      containers:
+        - name: pseudo-prod-collector
+          image: aiops-pseudo-prod-collector:latest
+          env:
+            - name: PSEUDO_PROD_URL
+              value: http://pseudo-prod-service:8010
+            - name: AIOPS_SCORING_URL
+              value: http://aiops-api:8000/aiops/incidents/score
+---
+# Source: aiops-platform/templates/pseudo-prod-service-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pseudo-prod-service
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pseudo-prod-service
+  template:
+    metadata:
+      labels:
+        app: pseudo-prod-service
+    spec:
+      containers:
+        - name: pseudo-prod-service
+          image: pseudo-prod-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8010
+---
+# Source: aiops-platform/templates/triton-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ml-triton
+  namespace: ml-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ml-triton
+  template:
+    metadata:
+      labels:
+        app: ml-triton
+    spec:
+      containers:
+        - name: ml-triton
+          image: nvcr.io/nvidia/tritonserver:24.01-py3
+          args: ["tritonserver", "--model-repository=/models"]
+          ports:
+            - containerPort: 8000
+            - containerPort: 8001
+            - containerPort: 8002
+          volumeMounts:
+            - name: triton-models
+              mountPath: /models
+      volumes:
+        - name: triton-models
+          persistentVolumeClaim:
+            claimName: triton-models-pvc

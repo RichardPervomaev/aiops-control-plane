@@ -1,0 +1,255 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import joblib
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+
+from mlflow.tracking import MlflowClient
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report, f1_score
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import LabelEncoder, OneHotEncoder
+
+from skl2onnx import convert_sklearn
+from skl2onnx.common.data_types import FloatTensorType
+
+
+# ==========================
+# CONFIG
+# ==========================
+MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+MODEL_NAME = "incident-severity-model-retrained"
+
+DATASET_PATH = Path("/home/mluser/ml-platform/aiops/data/incident_severity_dataset_retrain.csv")
+OUTPUT_DIR = Path("/home/mluser/ml-platform/aiops/training/retrained")
+JOBLIB_PATH = OUTPUT_DIR / "incident_severity_model.joblib"
+ONNX_PATH = OUTPUT_DIR / "incident_severity_model.onnx"
+LABEL_ENCODER_PATH = OUTPUT_DIR / "incident_severity_label_encoder.joblib"
+METRICS_JSON_PATH = OUTPUT_DIR / "metrics.json"
+REPORT_PATH = OUTPUT_DIR / "classification_report.txt"
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+client = MlflowClient()
+
+
+# ==========================
+# LOAD DATA
+# ==========================
+df = pd.read_csv(DATASET_PATH)
+
+feature_columns = [
+    "fault_type",
+    "target_service",
+    "critical_service_flag",
+    "affected_services_count",
+    "latency_p95_delta",
+    "error_rate_delta",
+    "restart_count",
+    "cpu_usage_delta",
+    "memory_usage_delta",
+    "alert_count",
+    "log_anomaly_score",
+    "k8s_event_count",
+]
+
+target_column = "severity_label"
+
+X = df[feature_columns].copy()
+y = df[target_column].copy()
+
+
+# ==========================
+# LABEL ENCODING TARGET
+# ==========================
+label_encoder = LabelEncoder()
+y_encoded = label_encoder.fit_transform(y)
+joblib.dump(label_encoder, LABEL_ENCODER_PATH)
+
+
+# ==========================
+# TRAIN / TEST SPLIT
+# ==========================
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y_encoded,
+    test_size=0.2,
+    random_state=42,
+    stratify=y_encoded,
+)
+
+
+# ==========================
+# PREPROCESSING
+# ==========================
+categorical_features = ["fault_type", "target_service"]
+numeric_features = [
+    "critical_service_flag",
+    "affected_services_count",
+    "latency_p95_delta",
+    "error_rate_delta",
+    "restart_count",
+    "cpu_usage_delta",
+    "memory_usage_delta",
+    "alert_count",
+    "log_anomaly_score",
+    "k8s_event_count",
+]
+
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("cat", OneHotEncoder(handle_unknown="ignore"), categorical_features),
+        ("num", "passthrough", numeric_features),
+    ]
+)
+
+model = RandomForestClassifier(
+    n_estimators=250,
+    max_depth=12,
+    random_state=42,
+    class_weight="balanced",
+    n_jobs=-1,
+)
+
+pipeline = Pipeline(
+    steps=[
+        ("preprocessor", preprocessor),
+        ("classifier", model),
+    ]
+)
+
+
+# ==========================
+# TRAIN
+# ==========================
+pipeline.fit(X_train, y_train)
+
+
+# ==========================
+# EVALUATION
+# ==========================
+y_pred = pipeline.predict(X_test)
+
+accuracy = accuracy_score(y_test, y_pred)
+macro_f1 = f1_score(y_test, y_pred, average="macro")
+weighted_f1 = f1_score(y_test, y_pred, average="weighted")
+
+report = classification_report(
+    y_test,
+    y_pred,
+    target_names=label_encoder.classes_,
+)
+
+print("=== Retraining Evaluation ===")
+print(f"Accuracy: {accuracy:.4f}")
+print(f"Macro F1: {macro_f1:.4f}")
+print(f"Weighted F1: {weighted_f1:.4f}")
+print("\nClassification report:")
+print(report)
+
+
+# ==========================
+# SAVE JOBLIB + METRICS
+# ==========================
+joblib.dump(pipeline, JOBLIB_PATH)
+REPORT_PATH.write_text(report, encoding="utf-8")
+
+metrics_payload = {
+    "dataset_path": str(DATASET_PATH),
+    "train_rows": len(X_train),
+    "test_rows": len(X_test),
+    "total_rows": len(df),
+    "accuracy": accuracy,
+    "macro_f1": macro_f1,
+    "weighted_f1": weighted_f1,
+    "classes": list(label_encoder.classes_),
+}
+
+METRICS_JSON_PATH.write_text(
+    json.dumps(metrics_payload, ensure_ascii=False, indent=2),
+    encoding="utf-8",
+)
+
+print(f"\nModel saved to: {JOBLIB_PATH}")
+print(f"Label encoder saved to: {LABEL_ENCODER_PATH}")
+print(f"Metrics saved to: {METRICS_JSON_PATH}")
+
+
+# ==========================
+# EXPORT ONNX
+# ==========================
+X_train_transformed = preprocessor.fit_transform(X_train)
+
+rf_classifier = RandomForestClassifier(
+    n_estimators=250,
+    max_depth=12,
+    random_state=42,
+    class_weight="balanced",
+    n_jobs=-1,
+)
+rf_classifier.fit(X_train_transformed, y_train)
+
+initial_type = [("float_input", FloatTensorType([None, X_train_transformed.shape[1]]))]
+onnx_model = convert_sklearn(
+    rf_classifier,
+    initial_types=initial_type,
+    options={id(rf_classifier): {"zipmap": False}},
+)
+
+with open(ONNX_PATH, "wb") as f:
+    f.write(onnx_model.SerializeToString())
+
+print(f"ONNX model exported to: {ONNX_PATH}")
+
+
+# ==========================
+# LOG TO MLFLOW
+# ==========================
+with mlflow.start_run(run_name="incident-severity-retraining") as run:
+    mlflow.log_param("model_type", "RandomForestClassifier")
+    mlflow.log_param("n_estimators", 250)
+    mlflow.log_param("max_depth", 12)
+    mlflow.log_param("random_state", 42)
+    mlflow.log_param("feature_count_after_encoding", X_train_transformed.shape[1])
+    mlflow.log_param("dataset_path", str(DATASET_PATH))
+    mlflow.log_param("train_rows", len(X_train))
+    mlflow.log_param("test_rows", len(X_test))
+
+    mlflow.log_metric("accuracy", accuracy)
+    mlflow.log_metric("macro_f1", macro_f1)
+    mlflow.log_metric("weighted_f1", weighted_f1)
+
+    print(f"\nMLflow run_id: {run.info.run_id}")
+
+    for local_path, artifact_subdir in [
+        (JOBLIB_PATH, "model"),
+        (ONNX_PATH, "onnx"),
+        (LABEL_ENCODER_PATH, "label_encoder"),
+        (REPORT_PATH, "reports"),
+        (METRICS_JSON_PATH, "metrics"),
+    ]:
+        try:
+            mlflow.log_artifact(str(local_path), artifact_path=artifact_subdir)
+            print(f"Logged artifact to MLflow: {local_path}")
+        except Exception as e:
+            print(f"WARNING: failed to log artifact {local_path} to MLflow: {e}")
+
+    try:
+        mlflow.sklearn.log_model(
+            sk_model=pipeline,
+            artifact_path="sklearn-model",
+            registered_model_name=MODEL_NAME,
+        )
+        print(f"Model registered in MLflow as: {MODEL_NAME}")
+    except Exception as e:
+        print(f"WARNING: failed to register sklearn model in MLflow: {e}")
+
+print("\nRetraining finished successfully.")

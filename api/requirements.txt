@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+numpy
+scikit-learn
+mlflow==2.14.1
+python-multipart
+pydantic
+skl2onnx
+onnx
+onnxruntime
+pandas
+joblib

@@ -1,0 +1,26 @@
+name: build-images
+
+on:
+  push:
+    branches: [ main, feat/platform-packaging ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build aiops-api
+        run: docker build -t aiops-api:ci -f ./api/Dockerfile.aiops .
+
+      - name: Build aiops-ui
+        run: docker build -t aiops-ui:ci ./aiops-ui
+
+      - name: Build pseudo-prod-service
+        run: docker build -t pseudo-prod-service:ci ./aiops/pseudo_prod
+
+      - name: Build pseudo-prod-collector
+        run: docker build -t aiops-pseudo-prod-collector:ci -f ./aiops/inference/Dockerfile.collector .

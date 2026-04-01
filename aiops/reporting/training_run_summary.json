@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-03-31T02:34:08.985066+00:00",
+  "model_name": "incident_severity_onnx",
+  "artifact_paths": {
+    "onnx": "/home/mluser/ml-platform/aiops/training/retrained/incident_severity_model.onnx",
+    "joblib": "/home/mluser/ml-platform/aiops/training/retrained/incident_severity_model.joblib",
+    "label_encoder": "/home/mluser/ml-platform/aiops/training/retrained/incident_severity_label_encoder.joblib",
+    "metrics": "/home/mluser/ml-platform/aiops/training/retrained/metrics.json"
+  },
+  "metrics": {
+    "accuracy": 0.8591408591408591,
+    "weighted_f1": 0.858377776796988,
+    "macro_f1": 0.8210193167217289,
+    "train_rows": 4000,
+    "test_rows": 1001,
+    "labels": [
+      "critical",
+      "high",
+      "low",
+      "medium"
+    ],
+    "per_label_recall": {
+      "critical": 0.8738738738738738,
+      "high": 0.857451403887689,
+      "low": 0.5862068965517241,
+      "medium": 0.8780487804878049
+    },
+    "feature_dim": 26,
+    "label_column": "severity_label"
+  }
+}

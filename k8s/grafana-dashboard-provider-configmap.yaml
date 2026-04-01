@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: ml-platform
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: aiops-dashboards
+        orgId: 1
+        folder: AIOps
+        type: file
+        disableDeletion: false
+        allowUiUpdates: true
+        updateIntervalSeconds: 10
+        options:
+          path: /var/lib/grafana/dashboards

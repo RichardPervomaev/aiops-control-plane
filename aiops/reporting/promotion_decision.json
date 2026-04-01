@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "reasons": [],
+  "baseline_metrics_path": "/home/mluser/ml-platform/aiops/training/baseline_metrics.json",
+  "retrained_metrics_path": "/home/mluser/ml-platform/aiops/training/retrained/metrics.json"
+}

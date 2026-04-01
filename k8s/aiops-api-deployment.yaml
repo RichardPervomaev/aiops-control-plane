@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-api
+  namespace: ml-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: aiops-api
+  template:
+    metadata:
+      labels:
+        app: aiops-api
+    spec:
+      containers:
+        - name: aiops-api
+          image: aiops-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: TRITON_URL
+              value: http://ml-triton:8000
+            - name: TRITON_MODEL_NAME
+              value: incident_severity_onnx
+            - name: PSEUDO_PROD_URL
+              value: http://pseudo-prod-service:8010
+            - name: PROMETHEUS_URL
+              value: http://prometheus:9090
+            - name: GRAFANA_URL
+              value: http://grafana:3000
+            - name: AIOPS_STATE_BACKEND
+              value: file
+            - name: AIOPS_STATE_DIR
+              value: /var/lib/aiops
+            - name: REDIS_URL
+              value: redis://ml-redis:6379/0
+          envFrom:
+            - secretRef:
+                name: aiops-slack-webhook
+                optional: true
+          volumeMounts:
+            - name: aiops-state
+              mountPath: /var/lib/aiops
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+      volumes:
+        - name: aiops-state
+          persistentVolumeClaim:
+            claimName: aiops-api-storage

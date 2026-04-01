@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pseudo-prod-collector
+  namespace: ml-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pseudo-prod-collector
+  template:
+    metadata:
+      labels:
+        app: pseudo-prod-collector
+    spec:
+      containers:
+        - name: pseudo-prod-collector
+          image: aiops-pseudo-prod-collector:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PSEUDO_PROD_METRICS_URL
+              value: "http://pseudo-prod-service:8010/metrics"
+            - name: AIOPS_SCORING_URL
+              value: "http://aiops-api:8000/aiops/incidents/score"
+            - name: PSEUDO_PROD_POLL_INTERVAL_SEC
+              value: "5"
+            - name: PSEUDO_PROD_REQUEST_TIMEOUT_SEC
+              value: "10"
+            - name: PSEUDO_PROD_COLLECTOR_LOG
+              value: "/tmp/pseudo_prod_collector_events.jsonl"

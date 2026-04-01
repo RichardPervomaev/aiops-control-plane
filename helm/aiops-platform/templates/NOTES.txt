@@ -1,0 +1,4 @@
+AIOps Platform installed.
+
+UI:      http://localhost:32010
+Grafana: http://localhost:32000

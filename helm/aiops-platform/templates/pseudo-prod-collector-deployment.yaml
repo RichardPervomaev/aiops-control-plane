@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pseudo-prod-collector
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.replicas.collector | default 1 }}
+  selector:
+    matchLabels:
+      app: pseudo-prod-collector
+  template:
+    metadata:
+      labels:
+        app: pseudo-prod-collector
+    spec:
+      containers:
+        - name: pseudo-prod-collector
+          image: {{ .Values.images.pseudoProdCollector }}
+          env:
+            - name: PSEUDO_PROD_URL
+              value: http://pseudo-prod-service:8010
+            - name: AIOPS_SCORING_URL
+              value: http://aiops-api:8000/aiops/incidents/score

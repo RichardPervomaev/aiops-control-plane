@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pseudo-prod-service
+  namespace: {{ .Values.global.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pseudo-prod-service
+  template:
+    metadata:
+      labels:
+        app: pseudo-prod-service
+    spec:
+      containers:
+        - name: pseudo-prod-service
+          image: {{ .Values.images.pseudoProdService }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8010

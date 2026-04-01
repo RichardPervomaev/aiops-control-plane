@@ -1,0 +1,70 @@
+name: Retrain & Promote Incident Severity Model
+
+# Триггерим на изменения в AI/ML коде
+on:
+  push:
+    paths:
+      - 'aiops/training/**'
+      - 'aiops/features/**'
+      - 'helm/aiops-platform/**'
+
+jobs:
+  retrain:
+    name: Retraining & Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run retraining script
+        run: |
+          python aiops/training/retrain_incident_severity.py
+
+      - name: Run feature extraction tests
+        run: |
+          export PYTHONPATH=$(pwd)
+          python -m unittest aiops.features.test_features
+
+      - name: Validate feature vector contract
+        run: |
+          python -c "from aiops.features.incident_severity_features import build_feature_vector; fv = build_feature_vector({'fault_type':'cpu_spike','target_service':'checkout','critical_service_flag':0,'affected_services_count':1}); assert len(fv)==26, f'Expected 26 features, got {len(fv)}'"
+
+      - name: Upload retrained model artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: incident_severity_model
+          path: aiops/training/retrained/
+
+  promote:
+    name: Promotion to Staging
+    needs: retrain
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Download retrained artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: incident_severity_model
+          path: aiops/training/promote/
+
+      - name: Deploy to Staging via Helm
+        run: |
+          helm upgrade --install aiops-platform ./helm/aiops-platform -f ./helm/aiops-platform/values-staging.yaml
+
+      - name: Smoke test staging
+        run: |
+          curl -s -X POST http://staging.aiops/api/incidents/score \
+            -H "Content-Type: application/json" \
+            -d '{"fault_type":"cpu_spike","target_service":"checkout"}'

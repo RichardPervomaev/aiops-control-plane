@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual env
+.venv/
+venv/
+
+# Local state / dumps
+aiops-state-dump/
+backups/
+*.log
+*.tar.gz
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+
+# Node
+node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# ML / local artifacts
+mlflow_artifacts/

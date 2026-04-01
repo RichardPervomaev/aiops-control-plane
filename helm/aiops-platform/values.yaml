@@ -1,0 +1,29 @@
+global:
+  namespace: ml-platform
+
+images:
+  aiopsApi: aiops-api:latest
+  aiopsUi: aiops-ui:latest
+  pseudoProdService: pseudo-prod-service:latest
+  pseudoProdCollector: aiops-pseudo-prod-collector:latest
+  triton: nvcr.io/nvidia/tritonserver:24.01-py3
+
+service:
+  aiopsUiNodePort: 32010
+  grafanaNodePort: 32000
+
+storage:
+  aiopsApiSize: 2Gi
+  grafanaSize: 2Gi
+
+features:
+  autoRemediation: true
+  slackNotifications: true
+  portalPersistence: true
+
+replicas:
+  api: 2
+  ui: 2
+  pseudoProd: 2
+  collector: 2
+  triton: 1

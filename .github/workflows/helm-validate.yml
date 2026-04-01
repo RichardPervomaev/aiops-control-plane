@@ -1,0 +1,28 @@
+name: helm-validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  helm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Helm lint
+        run: helm lint ./helm/aiops-platform
+
+      - name: Helm template local
+        run: helm template aiops-platform ./helm/aiops-platform -f ./helm/aiops-platform/values-local.yaml >/tmp/local.yaml
+
+      - name: Helm template demo
+        run: helm template aiops-platform ./helm/aiops-platform -f ./helm/aiops-platform/values-demo.yaml >/tmp/demo.yaml
+
+      - name: Helm template dev
+        run: helm template aiops-platform ./helm/aiops-platform -f ./helm/aiops-platform/values-dev.yaml >/tmp/dev.yaml

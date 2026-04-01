@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aiops-ui
+  namespace: {{ .Values.global.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aiops-ui
+  template:
+    metadata:
+      labels:
+        app: aiops-ui
+    spec:
+      containers:
+        - name: aiops-ui
+          image: {{ .Values.images.aiopsUi }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80

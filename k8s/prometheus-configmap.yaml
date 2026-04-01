@@ -1,0 +1,145 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: ml-platform
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+
+    rule_files:
+      - /etc/prometheus/rules/alerts.yml
+
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets:
+              - localhost:9090
+
+      - job_name: pseudo-prod-service
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - pseudo-prod-service:8010
+
+      - job_name: ml-triton
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - ml-triton:8002
+
+  alerts.yml: |
+    groups:
+      - name: aiops-pseudo-prod
+        rules:
+          - alert: PseudoProdServiceDown
+            expr: up{job="pseudo-prod-service"} == 0
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: "pseudo-prod-service is down"
+              description: "Prometheus cannot scrape pseudo-prod-service"
+
+          - alert: TritonDown
+            expr: up{job="ml-triton"} == 0
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: "ml-triton is down"
+              description: "Prometheus cannot scrape Triton metrics endpoint"
+
+          - alert: HighLatencyP95
+            expr: aiops_latency_p95_ms > 180
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High latency p95 detected"
+              description: "Latency p95 is above 180ms"
+
+          - alert: CriticalLatencyP95
+            expr: aiops_latency_p95_ms > 250
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Critical latency p95 detected"
+              description: "Latency p95 is above 250ms"
+
+          - alert: HighErrorRate
+            expr: aiops_error_rate_percent > 10
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High error rate detected"
+              description: "Error rate is above 10%"
+
+          - alert: CriticalErrorRate
+            expr: aiops_error_rate_percent > 25
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Critical error rate detected"
+              description: "Error rate is above 25%"
+
+          - alert: HighCPUUsage
+            expr: aiops_cpu_usage_percent > 90
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High CPU usage detected"
+              description: "CPU usage is above 90%"
+
+          - alert: HighMemoryUsage
+            expr: aiops_memory_usage_percent > 85
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High memory usage detected"
+              description: "Memory usage is above 85%"
+
+          - alert: CriticalJVMHeap
+            expr: aiops_jvm_heap_usage_percent > 95
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Critical JVM heap usage detected"
+              description: "JVM heap usage is above 95%"
+
+          - alert: RestartLoopRisk
+            expr: aiops_restart_count >= 3
+            for: 15s
+            labels:
+              severity: critical
+            annotations:
+              summary: "Restart loop risk detected"
+              description: "Restart count is 3 or more"
+
+          - alert: HighAnomalyScore
+            expr: aiops_log_anomaly_score > 0.7
+            for: 20s
+            labels:
+              severity: high
+            annotations:
+              summary: "High anomaly score detected"
+              description: "Log anomaly score is above 0.7"
+
+  slo_rules.yml: |
+    groups:
+      - name: aiops-slo
+        rules:
+          - record: aiops:request_success_ratio
+            expr: 1
+          - record: aiops:incident_autoremediation_success_ratio
+            expr: 1
+          - record: aiops:portal_state_available
+            expr: 1

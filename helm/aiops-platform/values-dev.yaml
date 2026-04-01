@@ -1,0 +1,26 @@
+global:
+  namespace: ml-platform-dev
+
+images:
+  aiopsApi: ghcr.io/your-org/aiops-api:dev
+  aiopsUi: ghcr.io/your-org/aiops-ui:dev
+  pseudoProdService: ghcr.io/your-org/pseudo-prod-service:dev
+  pseudoProdCollector: ghcr.io/your-org/aiops-pseudo-prod-collector:dev
+  triton: nvcr.io/nvidia/tritonserver:24.01-py3
+
+service:
+  aiopsUiNodePort: 32010
+  grafanaNodePort: 32000
+
+storage:
+  aiopsApiSize: 10Gi
+  grafanaSize: 10Gi
+
+features:
+  autoRemediation: false
+  slackNotifications: true
+  portalPersistence: true
+  syntheticChecks: true
+
+runtime:
+  environment: dev
